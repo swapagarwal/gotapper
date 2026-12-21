@@ -98,6 +98,7 @@ func (r *Tile) Tick(ev tl.Event) {
 }
 
 type RemainingTime struct {
+    screen *tl.Screen
     r *tl.Text
     s *tl.Text
     t float64
@@ -150,6 +151,9 @@ func (r *RemainingTime) Draw(s *tl.Screen) {
                 r.e.SetText("Game Over")
             }
         }
+        if Status == 0 {
+            r.m.SetText("Press R to play again")
+        }
         Response = 0
         r.r.SetText(fmt.Sprintf("%.3f", r.t))
     }
@@ -159,11 +163,22 @@ func (r *RemainingTime) Draw(s *tl.Screen) {
     r.e.Draw(s)
 }
 
-func (r *RemainingTime) Tick(ev tl.Event) {}
+func (r *RemainingTime) Tick(ev tl.Event) {
+    if Status == 0 && ev.Type == tl.EventKey && (ev.Ch == 'r' || ev.Ch == 'R') {
+        startRound(r.screen)
+    }
+}
 
 func main() {
     rand.Seed(time.Now().UTC().UnixNano())
     game := tl.NewGame()
+    startRound(game.Screen())
+    game.Start()
+}
+
+func startRound(screen *tl.Screen) {
+    Status = 1
+    Response = 0
     level := tl.NewBaseLevel(tl.Cell{
         Bg: tl.ColorWhite,
     })
@@ -178,12 +193,12 @@ func main() {
     level.AddEntity(tl.NewText(X + 2 * (TileWidth + BorderWidth) + TileWidth / 2 - 1, Y + TileHeight, "↑", tl.ColorBlack, tl.ColorWhite))
     level.AddEntity(tl.NewText(X + 3 * (TileWidth + BorderWidth) + TileWidth / 2 - 1, Y + TileHeight, "→", tl.ColorBlack, tl.ColorWhite))
     level.AddEntity(&RemainingTime{
+        screen: screen,
         r:    tl.NewText(X + 4 * (TileWidth + BorderWidth), 0, fmt.Sprintf("%.3f", Time), tl.ColorRed, tl.ColorDefault),
         s:    tl.NewText(0, 0, "0", tl.ColorRed, tl.ColorDefault),
         t:    Time,
         m:    tl.NewText(0, Y + TileHeight + 1, "", tl.ColorRed, tl.ColorDefault),
         e:    tl.NewText(X + 4 * (TileWidth + BorderWidth), Y + TileHeight + 1, "", tl.ColorRed, tl.ColorDefault),
     })
-    game.Screen().SetLevel(level)
-    game.Start()
+    screen.SetLevel(level)
 }
