@@ -1,6 +1,7 @@
 package main
 
 import (
+    "flag"
     "fmt"
     tl "github.com/JoelOtter/termloop"
     "math"
@@ -20,6 +21,7 @@ const (
 )
 
 var (
+    endless = flag.Bool("endless", false, "play until a wrong tap, without a time limit")
     Response = 0
     Status = 1
     TilePos [4]int
@@ -107,15 +109,17 @@ type RemainingTime struct {
 
 func (r *RemainingTime) Draw(s *tl.Screen) {
     if Status == 1 {
-        r.t = math.Max(r.t - s.TimeDelta(), 0)
-        if r.t == 0 {
+        if !*endless {
+            r.t = math.Max(r.t - s.TimeDelta(), 0)
+        }
+        if !*endless && r.t == 0 {
             Status = 0
             r.e.SetText("Time up!")
         } else {
             if Response == 1 {
                 s, _ := strconv.Atoi(r.s.Text())
                 s = s + 1
-                if s % 5 == 0 {
+                if !*endless && s % 5 == 0 {
                     r.t = r.t + 1
                 }
                 r.s.SetText(strconv.Itoa(s))
@@ -151,7 +155,11 @@ func (r *RemainingTime) Draw(s *tl.Screen) {
             }
         }
         Response = 0
-        r.r.SetText(fmt.Sprintf("%.3f", r.t))
+        if *endless {
+            r.r.SetText("Endless")
+        } else {
+            r.r.SetText(fmt.Sprintf("%.3f", r.t))
+        }
     }
     r.r.Draw(s)
     r.s.Draw(s)
@@ -162,6 +170,7 @@ func (r *RemainingTime) Draw(s *tl.Screen) {
 func (r *RemainingTime) Tick(ev tl.Event) {}
 
 func main() {
+    flag.Parse()
     rand.Seed(time.Now().UTC().UnixNano())
     game := tl.NewGame()
     level := tl.NewBaseLevel(tl.Cell{
